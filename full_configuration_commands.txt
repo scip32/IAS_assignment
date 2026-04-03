@@ -1,0 +1,1035 @@
+TFB2043 IAS Project - Full Configuration Commands
+=================================================
+
+This guide is based on Cisco IOS / ASA configuration patterns and adjusted for Cisco Packet Tracer behavior where the lab images are
+more limited than full Cisco software.
+
+Assumptions
+-----------
+- Routers are Cisco 2911.
+- Core backbone transit subnet: 10.10.60.0/28
+- Server subnet: 10.10.50.0/28
+- IT subnet: 10.10.10.0/27
+- CS subnet: 10.10.20.0/27
+- HR subnet: 10.10.30.0/28
+- IS subnet: 10.10.40.0/28
+- DNS/DHCP server: 10.10.50.2
+- HTTP server: 10.10.50.3
+- Shared admin username on network devices: netadmin
+- Shared SSH login password: Admin@2026
+- SNMP community: MONITOR2026
+
+Cisco-Based Notes
+-----------------
+- For SSH, Cisco requires a hostname, an IP domain name, and RSA keys before `ip ssh version 2` will work.
+- In many real Cisco IOS examples, the RSA command can be written as `crypto key generate rsa general-keys modulus 1024`.
+- In Packet Tracer, the same device often only accepts the interactive form `crypto key generate rsa`.
+- For that reason, this guide uses the Packet Tracer-safe command and tells you to enter `1024` when prompted.
+- Cisco IOS supports binding an ACL to an SNMP community on many platforms, but Packet Tracer often rejects that extra parameter.
+- For Packet Tracer compatibility, this guide uses `snmp-server community MONITOR2026 RO` without the ACL number.
+- Enter the commands in each section exactly in order.
+
+Backbone IP Plan
+----------------
+- CORE_R g0/0 = 10.10.60.1/28
+- IT_R g0/1 = 10.10.60.2/28
+- CS_R g0/1 = 10.10.60.3/28
+- HR_R g0/1 = 10.10.60.4/28
+- IS_R g0/1 = 10.10.60.5/28
+- CORE_SW vlan 60 = 10.10.60.6/28
+
+Department Gateway Plan
+-----------------------
+- IT_R g0/0 = 10.10.10.1/27
+- CS_R g0/0 = 10.10.20.1/27
+- HR_R g0/0 = 10.10.30.1/28
+- IS_R g0/0 = 10.10.40.1/28
+- CORE_R g0/1 = 10.10.50.1/28
+
+1. CORE_R
+---------
+enable
+configure terminal
+hostname CORE_R
+no ip domain-lookup
+service password-encryption
+enable secret Core@2026
+banner motd ^CUnauthorized access prohibited.^C
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+interface GigabitEthernet0/0
+ description TO_CORE_SW_BACKBONE
+ ip address 10.10.60.1 255.255.255.240
+ no shutdown
+interface GigabitEthernet0/1
+ description TO_SERVER_ZONE_FW
+ ip address 10.10.50.1 255.255.255.240
+ no shutdown
+ip route 10.10.10.0 255.255.255.224 10.10.60.2
+ip route 10.10.20.0 255.255.255.224 10.10.60.3
+ip route 10.10.30.0 255.255.255.240 10.10.60.4
+ip route 10.10.40.0 255.255.255.240 10.10.60.5
+line console 0
+ password CoreConsole@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+Verification
+- show ip interface brief
+- show ip route
+- show ip ssh
+- show access-lists
+- show running-config
+
+2. IT_R
+-------
+enable
+configure terminal
+hostname IT_R
+no ip domain-lookup
+service password-encryption
+enable secret IT@2026
+banner motd ^CUnauthorized access prohibited.^C
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+interface GigabitEthernet0/0
+ description TO_IT_SW
+ ip address 10.10.10.1 255.255.255.224
+ ip helper-address 10.10.50.2
+ no shutdown
+interface GigabitEthernet0/1
+ description TO_CORE_SW
+ ip address 10.10.60.2 255.255.255.240
+ no shutdown
+ip route 0.0.0.0 0.0.0.0 10.10.60.1
+line console 0
+ password ITConsole@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+Verification
+- show ip interface brief
+- show ip route
+- show ip ssh
+
+3. CS_R
+-------
+enable
+configure terminal
+hostname CS_R
+no ip domain-lookup
+service password-encryption
+enable secret CS@2026
+banner motd ^CUnauthorized access prohibited.^C
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+interface GigabitEthernet0/0
+ description TO_CS_CORE_SW
+ ip address 10.10.20.1 255.255.255.224
+ ip helper-address 10.10.50.2
+ no shutdown
+interface GigabitEthernet0/1
+ description TO_CORE_SW
+ ip address 10.10.60.3 255.255.255.240
+ no shutdown
+ip route 0.0.0.0 0.0.0.0 10.10.60.1
+line console 0
+ password CSConsole@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+Verification
+- show ip interface brief
+- show ip route
+- show ip ssh
+
+4. HR_R
+-------
+enable
+configure terminal
+hostname HR_R
+no ip domain-lookup
+service password-encryption
+enable secret HR@2026
+banner motd ^CUnauthorized access prohibited.^C
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+interface GigabitEthernet0/0
+ description TO_HR_CORE_SW
+ ip address 10.10.30.1 255.255.255.240
+ ip helper-address 10.10.50.2
+ no shutdown
+interface GigabitEthernet0/1
+ description TO_CORE_SW
+ ip address 10.10.60.4 255.255.255.240
+ no shutdown
+ip route 0.0.0.0 0.0.0.0 10.10.60.1
+line console 0
+ password HRConsole@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+Verification
+- show ip interface brief
+- show ip route
+- show ip ssh
+
+5. IS_R
+-------
+enable
+configure terminal
+hostname IS_R
+no ip domain-lookup
+service password-encryption
+enable secret IS@2026
+banner motd ^CUnauthorized access prohibited.^C
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+interface GigabitEthernet0/0
+ description TO_IS_N1
+ ip address 10.10.40.1 255.255.255.240
+ ip helper-address 10.10.50.2
+ no shutdown
+interface GigabitEthernet0/1
+ description TO_CORE_SW
+ ip address 10.10.60.5 255.255.255.240
+ no shutdown
+ip route 0.0.0.0 0.0.0.0 10.10.60.1
+line console 0
+ password ISConsole@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+Verification
+- show ip interface brief
+- show ip route
+- show ip ssh
+
+6. CORE_SW
+----------
+enable
+configure terminal
+hostname CORE_SW
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 60
+ name TRANSIT
+interface FastEthernet0/1
+ description TO_IT_R
+ switchport mode access
+ switchport access vlan 60
+interface FastEthernet0/2
+ description TO_HR_R
+ switchport mode access
+ switchport access vlan 60
+interface FastEthernet0/3
+ description TO_CS_R
+ switchport mode access
+ switchport access vlan 60
+interface FastEthernet0/4
+ description TO_IS_R
+ switchport mode access
+ switchport access vlan 60
+interface GigabitEthernet0/1
+ description TO_CORE_R
+ switchport mode access
+ switchport access vlan 60
+interface Vlan60
+ ip address 10.10.60.6 255.255.255.240
+ no shutdown
+ip default-gateway 10.10.60.1
+line console 0
+ password CoreSWConsole@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+7. IT_SW
+--------
+enable
+configure terminal
+hostname IT_SW
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 10
+ name IT
+interface range FastEthernet0/1-14
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+interface GigabitEthernet0/1
+ description TO_IT_R
+ switchport mode access
+ switchport access vlan 10
+interface Vlan10
+ ip address 10.10.10.30 255.255.255.224
+ no shutdown
+ip default-gateway 10.10.10.1
+line console 0
+ password ITSWConsole@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+8. CS_CORE_SW
+-------------
+enable
+configure terminal
+hostname CS_CORE_SW
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 20
+ name CS
+interface GigabitEthernet0/1
+ description TO_CS_R
+ switchport mode access
+ switchport access vlan 20
+interface FastEthernet0/1
+ description TO_CS_ACC_SW1
+ switchport mode access
+ switchport access vlan 20
+interface FastEthernet0/2
+ description TO_CS_ACC_SW2
+ switchport mode access
+ switchport access vlan 20
+interface GigabitEthernet0/2
+ description TO_CS_AP2
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+interface Vlan20
+ ip address 10.10.20.20 255.255.255.224
+ no shutdown
+ip default-gateway 10.10.20.1
+line console 0
+ password CSSWConsole@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+9. CS_ACC_SW1
+-------------
+enable
+configure terminal
+hostname CS_ACC_SW1
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 20
+ name CS
+interface FastEthernet0/1
+ description TO_CS_CORE_SW
+ switchport mode access
+ switchport access vlan 20
+interface GigabitEthernet0/1
+ description TO_CS_AP1
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+interface Vlan20
+ ip address 10.10.20.21 255.255.255.224
+ no shutdown
+ip default-gateway 10.10.20.1
+line console 0
+ password CSSW1Console@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+10. CS_ACC_SW2
+--------------
+enable
+configure terminal
+hostname CS_ACC_SW2
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 20
+ name CS
+interface FastEthernet0/1
+ description TO_CS_CORE_SW
+ switchport mode access
+ switchport access vlan 20
+interface GigabitEthernet0/1
+ description TO_CS_AP3
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+interface Vlan20
+ ip address 10.10.20.22 255.255.255.224
+ no shutdown
+ip default-gateway 10.10.20.1
+line console 0
+ password CSSW2Console@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+11. HR_CORE_SW
+--------------
+enable
+configure terminal
+hostname HR_CORE_SW
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 30
+ name HR
+interface GigabitEthernet0/1
+ description TO_HR_R
+ switchport mode access
+ switchport access vlan 30
+interface FastEthernet0/1
+ description TO_HR_ACC_SW1
+ switchport mode access
+ switchport access vlan 30
+interface FastEthernet0/2
+ description TO_HR_ACC_SW2
+ switchport mode access
+ switchport access vlan 30
+interface Vlan30
+ ip address 10.10.30.10 255.255.255.240
+ no shutdown
+ip default-gateway 10.10.30.1
+line console 0
+ password HRSWConsole@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+12. HR_ACC_SW1
+--------------
+enable
+configure terminal
+hostname HR_ACC_SW1
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 30
+ name HR
+interface FastEthernet0/1
+ description TO_HR_CORE_SW
+ switchport mode access
+ switchport access vlan 30
+interface range FastEthernet0/2-4
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+interface Vlan30
+ ip address 10.10.30.11 255.255.255.240
+ no shutdown
+ip default-gateway 10.10.30.1
+line console 0
+ password HRSW1Console@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+13. HR_ACC_SW2
+--------------
+enable
+configure terminal
+hostname HR_ACC_SW2
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 30
+ name HR
+interface FastEthernet0/1
+ description TO_HR_CORE_SW
+ switchport mode access
+ switchport access vlan 30
+interface range FastEthernet0/2-3
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+interface Vlan30
+ ip address 10.10.30.12 255.255.255.240
+ no shutdown
+ip default-gateway 10.10.30.1
+line console 0
+ password HRSW2Console@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+14. IS_N1
+---------
+enable
+configure terminal
+hostname IS_N1
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 40
+ name IS
+interface FastEthernet0/1
+ description TO_IS_N2
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/2
+ description TO_IS_N3
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/3
+ description TO_IS_N4
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/10
+ description TO_IS_PC01
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+interface FastEthernet0/11
+ description TO_IS_PC02
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+interface FastEthernet0/24
+ description TO_IS_R
+ switchport mode access
+ switchport access vlan 40
+interface Vlan40
+ ip address 10.10.40.10 255.255.255.240
+ no shutdown
+ip default-gateway 10.10.40.1
+line console 0
+ password ISSW1Console@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+15. IS_N2
+---------
+enable
+configure terminal
+hostname IS_N2
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 40
+ name IS
+interface FastEthernet0/1
+ description TO_IS_N1
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/2
+ description TO_IS_N4
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/3
+ description TO_IS_N3
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/10
+ description TO_IS_PC03
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+interface Vlan40
+ ip address 10.10.40.11 255.255.255.240
+ no shutdown
+ip default-gateway 10.10.40.1
+line console 0
+ password ISSW2Console@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+16. IS_N3
+---------
+enable
+configure terminal
+hostname IS_N3
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 40
+ name IS
+interface FastEthernet0/1
+ description TO_IS_N4
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/2
+ description TO_IS_N1
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/3
+ description TO_IS_N2
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/10
+ description TO_IS_PC04
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+interface Vlan40
+ ip address 10.10.40.12 255.255.255.240
+ no shutdown
+ip default-gateway 10.10.40.1
+line console 0
+ password ISSW3Console@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+17. IS_N4
+---------
+enable
+configure terminal
+hostname IS_N4
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 40
+ name IS
+interface FastEthernet0/1
+ description TO_IS_N3
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/2
+ description TO_IS_N2
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/3
+ description TO_IS_N1
+ switchport mode access
+ switchport access vlan 40
+interface FastEthernet0/10
+ description TO_IS_PC05
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+interface Vlan40
+ ip address 10.10.40.13 255.255.255.240
+ no shutdown
+ip default-gateway 10.10.40.1
+line console 0
+ password ISSW4Console@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+18. SRV_SW
+----------
+enable
+configure terminal
+hostname SRV_SW
+no ip domain-lookup
+service password-encryption
+enable secret Switch@2026
+username netadmin privilege 15 secret Admin@2026
+ip domain-name company.local
+crypto key generate rsa
+When prompted for the modulus size, enter: 1024
+ip ssh version 2
+snmp-server community MONITOR2026 RO
+vlan 50
+ name SERVERS
+interface GigabitEthernet0/1
+ description TO_FW_EDGE
+ switchport mode access
+ switchport access vlan 50
+interface FastEthernet0/1
+ description TO_SRV_DNS_DHCP
+ switchport mode access
+ switchport access vlan 50
+ spanning-tree portfast
+interface FastEthernet0/2
+ description TO_SRV_HTTP
+ switchport mode access
+ switchport access vlan 50
+ spanning-tree portfast
+interface Vlan50
+ ip address 10.10.50.10 255.255.255.240
+ no shutdown
+ip default-gateway 10.10.50.1
+line console 0
+ password SRVSWConsole@2026
+ login
+line vty 0 4
+ login local
+ transport input ssh
+end
+write memory
+
+19. FW_EDGE (ASA 5505 - transparent firewall)
+---------------------------------------------
+Packet Tracer note:
+- Some ASA images in Packet Tracer reject `firewall transparent` even in global configuration mode.
+- In this project build, the ASA returned `% Invalid input detected` for `firewall transparent` at `ciscoasa(config)#`.
+- If your ASA shows `% Invalid input detected` for `firewall transparent`, stop here and use Section 25 on CORE_R instead.
+- Keep FW_EDGE in the topology for the required diagram, but enforce the allowed protocols with the CORE_R ACL fallback.
+
+enable
+configure terminal
+hostname FW_EDGE
+
+! Reset old default ASA settings first
+no dhcpd auto_config outside
+no dhcpd address 192.168.1.5-192.168.1.36 inside
+no access-group OUTSIDE_IN in interface outside
+clear configure access-list OUTSIDE_IN
+interface Vlan1
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+exit
+interface Vlan2
+ no nameif
+ no security-level
+ no ip address dhcp
+ no ip address
+ shutdown
+exit
+interface Vlan3
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+exit
+
+! IMPORTANT: this must be entered from global config mode, not interface mode
+firewall transparent
+
+interface Vlan2
+ nameif outside
+ security-level 0
+ bridge-group 1
+ no shutdown
+exit
+interface Vlan3
+ nameif inside
+ security-level 100
+ bridge-group 1
+ no shutdown
+exit
+interface BVI1
+ ip address 10.10.50.14 255.255.255.240
+ no shutdown
+exit
+interface Ethernet0/0
+ switchport access vlan 2
+ no shutdown
+exit
+interface Ethernet0/1
+ switchport access vlan 3
+ no shutdown
+exit
+access-list OUTSIDE_IN extended permit icmp any 10.10.50.0 255.255.255.240
+access-list OUTSIDE_IN extended permit tcp any host 10.10.50.3 eq 80
+access-list OUTSIDE_IN extended permit udp any host 10.10.50.2 eq 53
+access-list OUTSIDE_IN extended permit tcp any host 10.10.50.2 eq 53
+access-list OUTSIDE_IN extended permit udp any host 10.10.50.2 eq 67
+access-list OUTSIDE_IN extended permit udp host 10.10.50.2 eq 67 any
+access-group OUTSIDE_IN in interface outside
+route management 0.0.0.0 0.0.0.0 10.10.50.1
+write memory
+
+Verification
+- show interface ip brief
+- show access-list
+- show running-config
+
+20. Access Points
+-----------------
+Packet Tracer access points are easier to finish in the GUI.
+
+CS_AP1
+- IP address: 10.10.20.26
+- Subnet mask: 255.255.255.224
+- Default gateway: 10.10.20.1
+- SSID: CS_NET
+- Security: WPA2-PSK
+- Passphrase: CSWiFi@2026
+
+CS_AP2
+- IP address: 10.10.20.27
+- Subnet mask: 255.255.255.224
+- Default gateway: 10.10.20.1
+- SSID: CS_NET
+- Security: WPA2-PSK
+- Passphrase: CSWiFi@2026
+
+CS_AP3
+- IP address: 10.10.20.28
+- Subnet mask: 255.255.255.224
+- Default gateway: 10.10.20.1
+- SSID: CS_NET
+- Security: WPA2-PSK
+- Passphrase: CSWiFi@2026
+
+21. Server Configuration
+------------------------
+SRV_DNS_DHCP
+- IP address: 10.10.50.2
+- Subnet mask: 255.255.255.240
+- Default gateway: 10.10.50.1
+- DNS service: On
+- DHCP service: On
+- Optional SNMP service: On
+
+DNS records
+- www.company.local -> 10.10.50.3
+- dns.company.local -> 10.10.50.2
+
+DHCP pools on SRV_DNS_DHCP
+
+IT_POOL
+- Default gateway: 10.10.10.1
+- DNS server: 10.10.50.2
+- Start IP: 10.10.10.2
+- Subnet mask: 255.255.255.224
+- Maximum users: 14
+
+CS_POOL
+- Default gateway: 10.10.20.1
+- DNS server: 10.10.50.2
+- Start IP: 10.10.20.2
+- Subnet mask: 255.255.255.224
+- Maximum users: 14
+
+HR_POOL
+- Default gateway: 10.10.30.1
+- DNS server: 10.10.50.2
+- Start IP: 10.10.30.2
+- Subnet mask: 255.255.255.240
+- Maximum users: 5
+
+IS_POOL
+- Default gateway: 10.10.40.1
+- DNS server: 10.10.50.2
+- Start IP: 10.10.40.2
+- Subnet mask: 255.255.255.240
+- Maximum users: 5
+
+SRV_HTTP
+- IP address: 10.10.50.3
+- Subnet mask: 255.255.255.240
+- Default gateway: 10.10.50.1
+- HTTP service: On
+- Optional index page title: Company Web Server
+
+22. End Devices
+---------------
+IT PCs
+- Desktop > IP Configuration > DHCP
+
+HR PCs
+- Desktop > IP Configuration > DHCP
+
+IS PCs
+- Desktop > IP Configuration > DHCP
+
+CS Laptops
+- Desktop > PC Wireless
+- Connect to SSID: CS_NET
+- WPA2 key: CSWiFi@2026
+- Then Desktop > IP Configuration > DHCP
+
+23. Ping Tests
+--------------
+Run these after all configuration is complete:
+
+From each department:
+- ping 10.10.10.1 or local gateway
+- ping 10.10.50.2
+- ping 10.10.50.3
+- ping www.company.local after DNS is working
+
+Expected results
+- Gateway ping should work
+- DNS/DHCP server ping should work
+- HTTP server ping should work
+- HTTP webpage should open from clients
+
+24. Important Note
+------------------
+If the ASA 5505 transparent-mode commands are limited in your Packet Tracer version, or if the ASA rejects
+`firewall transparent` in global configuration mode, keep the same IP plan and apply the protocol restriction
+with an ACL on CORE_R as a fallback. The rest of the router and switch commands remain the same.
+
+25. CORE_R Fallback ACL if ASA Commands Fail
+--------------------------------------------
+Apply this only if the ASA transparent firewall section does not work in your Packet Tracer version.
+
+enable
+configure terminal
+ip access-list extended SERVER_ONLY
+ permit icmp any 10.10.50.0 0.0.0.15
+ permit tcp any host 10.10.50.3 eq 80
+ permit udp any host 10.10.50.2 eq 53
+ permit tcp any host 10.10.50.2 eq 53
+ permit udp any host 10.10.50.2 eq 67
+ permit udp host 10.10.50.2 eq 67 any
+ deny ip any 10.10.50.0 0.0.0.15
+ permit ip any any
+interface GigabitEthernet0/1
+ ip access-group SERVER_ONLY out
+end
+write memory
+
+Fallback Verification
+- show access-lists
+- show running-config
+
+Cisco References
+----------------
+- Cisco IOS SSH Version 2 Support:
+  https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_usr_ssh/configuration/12-4/sec-usr-ssh-12-4-book/sec-secure-shell-v2.html
+- Cisco IOS SNMP Configuration Guide:
+  https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/configuration/15-e/snmp-15-e-book.html
+- Cisco ASA transparent firewall guidance:
+  https://www.cisco.com/c/en/us/support/docs/security/asa-5500-x-series-next-generation-firewalls/113396-asa-transparent-fw-00.html
